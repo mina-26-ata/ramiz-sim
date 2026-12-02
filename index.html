@@ -586,7 +586,9 @@ function extractStrings(u8,minLen){
   return res;
 }
 function analyzeBin(u8){
-  const r={size:u8.length,magic:u8[0]===0xE9,segments:u8[1]||0};
+  const magicOffs=[0,0x10000,0x20000,0x1000];
+  const appOff=magicOffs.find(o=>u8.length>o+2&&u8[o]===0xE9);
+  const r={size:u8.length,magic:appOff!==undefined,segments:appOff!==undefined?u8[appOff+1]:0,appOffset:appOff||0,merged:(appOff||0)>0};
   const strs=extractStrings(u8,4);
   r.strCount=strs.length;
   const joined=strs.join('\n');
@@ -605,7 +607,7 @@ function analyzeBin(u8){
     if(/^(ESP32|ESP|RAMIZ|RAMZ|WLED|LED|BT|BLE|WIFI|NimBLE)/i.test(s)===false)return false;
     if(seen.has(s))return false;seen.add(s);return true;
   }).slice(0,10);
-  r.ramiz=strs.filter(s=>/ramiz|ramz/i.test(s)&&s.length<40).slice(0,8);
+  r.ramiz=[...new Set(strs.filter(s=>/ramiz|ramz/i.test(s)&&s.length<40))].slice(0,8);
   const idf=strs.find(s=>/^(v4|v5)\.[0-9]+(\.[0-9]+)?(-[\w.]+)?$/.test(s));
   r.idf=idf||null;
   return r;
@@ -619,6 +621,7 @@ function renderBinResult(r){
   h+=`<div class="stat"><div class="v" style="font-size:15px;color:${r.wifi?'var(--grn)':'#555'}">${r.wifi?'✅ بيبدأ واي فاي':'مش لاقي واي فاي'}</div><div class="k">WiFi stack في الفيرموير</div></div>`;
   h+=`<div class="stat"><div class="v" style="font-size:15px;color:${r.bt?'var(--grn)':'#555'}">${r.bt?'✅ بيبدأ بلوتوث':'مش لاقي بلوتوث'}</div><div class="k">BT/BLE stack في الفيرموير</div></div>`;
   h+=`</div>`;
+  if(r.merged)h+=`<div class="callout">الملف ده <b>صورة فلاش مدمجة (merged image)</b>: البوت لودر + جدول الأقسام + الفيرموير. الفيرموير الأساسي موجود عند الأوفست <code>0x${r.appOffset.toString(16)}</code> (${r.segments} سيجمنت). الفحص بيقرأ نصوص الملف كله.</div>`;
   const names=r.ramiz.length?r.ramiz:r.nameCands;
   if(names.length){
     h+=`<div class="callout ok"><b>أسماء مرشّحة (هتظهر بيها البوردة على الحقيقة):</b><br>${names.map(n=>`<code>${n.replace(/</g,'&lt;')}</code>`).join(' ')}<br><span style="font-size:12.5px;color:var(--dim)">مستخرجة من نصوص الملف — المرشح الأقوى هو اللي بيطابق اسم مشروعك. لو الفيرموير بيولّد الاسم ديناميكي (زي RAMIZ-XXXX بالماك أدرس) مش هيبان هنا.</span></div>`;
