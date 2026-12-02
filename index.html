@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاكي رامز ⚡ ESP32 + WS2812B</title>
+<meta name="description" content="بوردة ESP32 DevKit V1 تلفّها، مصمم مصفوفة WS2812B بالمقاسات الحقيقية، رسم التوصيلات، وتشغيل الفيرموير على محاكي Wokwi أو تفليش البوردة من المتصفح.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0e14; --card:#141926; --card2:#1a2133; --line:#2a3450;
+  --txt:#e8ecf4; --dim:#9aa6bf; --yel:#ffd400; --grn:#2ecc71; --red:#e74c3c; --blu:#3fa7ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Cairo',sans-serif;line-height:1.8;overflow-x:hidden}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px 80px}
+header.hero{text-align:center;padding:56px 16px 28px}
+.bolt{font-size:44px;filter:drop-shadow(0 0 14px rgba(255,212,0,.6))}
+h1{font-size:38px;font-weight:800;color:var(--yel);letter-spacing:.5px}
+.sub{color:var(--dim);max-width:640px;margin:8px auto 0;font-size:15px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0 10px}
+nav.toc a{color:var(--txt);background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:20px;text-decoration:none;font-size:13px;transition:.2s}
+nav.toc a:hover{border-color:var(--yel);color:var(--yel)}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 22px;margin-top:28px}
+h2{font-size:22px;color:var(--yel);margin-bottom:4px}
+.sec-sub{color:var(--dim);font-size:13.5px;margin-bottom:18px}
+.btn{display:inline-block;background:var(--yel);color:#111;border:none;border-radius:12px;padding:11px 22px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;transition:.15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(255,212,0,.25)}
+.btn.ghost{background:transparent;color:var(--yel);border:1.5px solid var(--yel)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sm{padding:7px 14px;font-size:13px;border-radius:9px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.callout{background:var(--card2);border-right:4px solid var(--yel);border-radius:12px;padding:14px 16px;font-size:14px;color:var(--txt);margin:14px 0}
+.callout.warn{border-right-color:var(--red)}
+.callout.ok{border-right-color:var(--grn)}
+.callout b{color:var(--yel)}
+.callout.warn b{color:var(--red)}
+code,kbd{background:#0a0d13;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:13px;direction:ltr;display:inline-block;color:#9fd3ff}
+/* ---------- board ---------- */
+.board-stage{perspective:1100px;display:flex;justify-content:center;padding:20px 0 6px;user-select:none;touch-action:none}
+.board3d{width:min(640px,94vw);transform-style:preserve-3d;transition:transform .08s linear;cursor:grab}
+.board3d:active{cursor:grabbing}
+.face{backface-visibility:hidden;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.face.back{position:absolute;inset:0;transform:rotateY(180deg);background:#123524;border:2px solid #1e5c3c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#bfe8cf;font-size:14px;padding:20px;text-align:center}
+.face svg{display:block;width:100%;height:auto}
+.hintbar{text-align:center;color:var(--dim);font-size:12.5px;margin-top:4px}
+.pin-info{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:14px;min-height:52px}
+.pin-info b{color:var(--yel)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12.5px;color:var(--dim)}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+/* ---------- matrix designer ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12.5px;color:var(--dim)}
+.field input,.field select{background:#0a0d13;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-family:inherit;font-size:15px;width:110px}
+.field select{width:150px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stat .v{font-size:20px;font-weight:800;color:var(--yel)}
+.stat .k{font-size:12px;color:var(--dim)}
+.mtx-scroll{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#0a0d13;padding:14px}
+/* ---------- wiring ---------- */
+.wire-note{font-size:13.5px;color:var(--dim);margin-top:10px}
+ol.steps{margin:8px 22px 8px 0;font-size:14.5px}
+ol.steps li{margin-bottom:8px}
+/* ---------- firmware ---------- */
+.fw-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+@media(max-width:820px){.fw-cards{grid-template-columns:1fr}}
+.fw-card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:20px}
+.fw-card h3{font-size:17px;color:var(--txt);margin-bottom:6px}
+.fw-card h3 .tag{font-size:11px;background:var(--yel);color:#111;border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:middle}
+.fw-card p{font-size:13.5px;color:var(--dim)}
+.fw-card .btn{margin-top:12px}
+#flashLog{background:#07090d;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;height:150px;overflow:auto;direction:ltr;text-align:left;color:#8fd18f;white-space:pre-wrap;font-family:monospace;margin-top:12px;display:none}
+.prog{height:10px;background:#07090d;border-radius:6px;overflow:hidden;margin-top:12px;display:none}
+.prog>div{height:100%;width:0%;background:var(--grn);transition:width .2s}
+input[type=file]{display:none}
+.filepick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+#fileName{font-size:13px;color:var(--dim)}
+.radio-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13.5px}
+.radio-row label{display:flex;gap:6px;align-items:center;cursor:pointer}
+/* ---------- demo ---------- */
+.fx-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#fxCanvas{display:block;margin:0 auto;background:#000;border-radius:12px;max-width:100%;border:1px solid var(--line)}
+/* ---------- misc ---------- */
+pre.diag{direction:ltr;text-align:left;background:#07090d;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:12px;overflow:auto;color:#c9d6ff;max-height:260px}
+footer{text-align:center;color:var(--dim);font-size:12.5px;margin-top:40px}
+footer b{color:var(--yel)}
+a{color:var(--blu)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="bolt">⚡</div>
+  <h1>محاكي رامز</h1>
+  <p class="sub">بوردة ESP32 DevKit V1 تلفّها وتشوف بيناتها، مصمم مصفوفة WS2812B بالمقاسات الحقيقية حسب كثافة الشريط، رسم التوصيلات سلك سلك، وتشغيل الفيرموير بتاعك — على محاكي Wokwi المجاني، أو على البوردة الحقيقية من المتصفح مباشرة.</p>
+  <nav class="toc">
+    <a href="#board">البوردة</a>
+    <a href="#matrix">مصمم المصفوفة</a>
+    <a href="#wiring">التوصيلات</a>
+    <a href="#firmware">تشغيل الفيرموير</a>
+    <a href="#status">لوحة الحالة</a>
+    <a href="#demo">تأثيرات تجريبية</a>
+  </nav>
+</header>
+<div class="wrap">
+
+<!-- ============ BOARD ============ -->
+<section id="board">
+  <h2>١. البوردة — ESP32 DevKit V1</h2>
+  <p class="sec-sub">اسحب البوردة عشان تلفّها، واضغط على أي بين عشان تعرف وظيفته. البينات المهمة ليك: <b style="color:var(--grn)">D18 (الداتا)</b>، <b style="color:var(--red)">VIN/5V</b>، <b>GND</b>.</p>
+  <div class="board-stage">
+    <div class="board3d" id="board3d">
+      <div class="face front" id="boardFace"></div>
+      <div class="face back">
+        <div style="font-size:34px">⚡</div>
+        <div>ظهر البوردة: تحت الدرع المعدني فيه المعالج ESP32 والفلاش.<br>كل التوصيلات بتتعمل من البينات الجانبية.</div>
+        <div style="font-size:12px;color:#7fbf97">RAMIZ LAB</div>
+      </div>
+    </div>
+  </div>
+  <div class="hintbar">اسحب بالماوس أو بصباعك عشان تلف • دبل كليك يرجّع الوضع الطبيعي</div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--grn)"></span>بين الداتا</span>
+    <span><span class="dot" style="background:var(--red)"></span>طاقة 5V</span>
+    <span><span class="dot" style="background:#666"></span>أرضي GND</span>
+    <span><span class="dot" style="background:var(--blu)"></span>3.3V (مش لليدات)</span>
+  </div>
+  <div class="pin-info" id="pinInfo">اضغط على أي بين في البوردة عشان تشوف وظيفته هنا.</div>
+</section>
+
+<!-- ============ MATRIX ============ -->
+<section id="matrix">
+  <h2>٢. مصمم مصفوفة WS2812B</h2>
+  <p class="sec-sub">اختار عدد الصفوف والأعمدة وكثافة الشريط، والموقع يحسبلك المقاس الحقيقي بالسنتيمتر وطول الشريط والتيار المطلوب، ويرسم مسار الداتا بالاتجاه الثعباني (Serpentine) زي الشرايط الحقيقية.</p>
+  <div class="controls">
+    <div class="field"><label>عدد الصفوف (Rows)</label><input type="number" id="rowsIn" min="1" max="64" value="16"></div>
+    <div class="field"><label>عدد الأعمدة (Cols)</label><input type="number" id="colsIn" min="1" max="64" value="16"></div>
+    <div class="field"><label>كثافة الشريط (ليد/متر)</label>
+      <select id="densIn"><option value="60" selected>60 ليد/متر</option><option value="72">72 ليد/متر</option><option value="144">144 ليد/متر</option></select>
+    </div>
+    <button class="btn sm" id="applyMtx">ارسم المصفوفة</button>
+  </div>
+  <div class="stats" id="mtxStats"></div>
+  <div class="mtx-scroll" id="mtxView"></div>
+  <div class="callout">
+    <b>ازاي بتتوصل الصفوف ببعض؟</b> آخر ليد في كل صف (DOUT) يتوصل بأول ليد في الصف اللي بعده (DIN)، والاتجاه بيتعكس كل صف — ده اللي بيسمّوه الثعبان. خط الـ 5V وخط الـ GND خطوط مشتركة لكل الليدات جنب بعض.
+    ولو المصفوفة كبيرة، وصّل الطاقة من الطرفين (Power Injection) عشان آخر الليدات ماتبهدلش ألوانها.
+  </div>
+</section>
+
+<!-- ============ WIRING ============ -->
+<section id="wiring">
+  <h2>٣. التوصيلات — من المصفوفة للبوردة</h2>
+  <p class="sec-sub">تلات أسلاك بس: داتا على D18، أرضي على GND، وطاقة. لو المصفوفة أكتر من ١٠–١٥ ليد، استخدم باور 5V خارجي وش بوس البوردة.</p>
+  <div class="mtx-scroll" id="wireView"></div>
+  <div class="callout warn">
+    <b>مهم للحماية:</b> حط مقاومة ٤٧٠ أوم على خط الداتا قبل أول ليد، ومكثف ١٠٠٠ ميكروفاراد على خط الـ 5V، ولما تستخدم باور خارجي وصّل GND الباور مع GND البوردة (أرضي مشترك). لو الداتا بهدلت، استخدم Level Shifter زي 74AHCT125 عشان يرفع إشارة الداتا من 3.3V لـ 5V.
+  </div>
+</section>
+
+<!-- ============ FIRMWARE ============ -->
+<section id="firmware">
+  <h2>٤. تشغيل الفيرموير (.bin)</h2>
+  <div class="callout">
+    <b>بصراحة:</b> المتصفح لوحده مش بيعرف يشغّل ملف <code>.bin</code> بتاع ESP32 جوّه الصفحة — معالج البوردة مختلف عن معالج جهازك، ومفيش محاكي ESP32 مجاني مفتوح المصدر يشتغل جوّه صفحة ويب مباشرة.
+    الحل الحقيقي المجاني طريقتين: محاكي <b>Wokwi</b> (بيشغّل نفس الملف على سيرفراتهم ومجاني)، أو تفليش البوردة الحقيقية من المتصفح نفسه من هنا تحت.
+  </div>
+  <div class="fw-cards">
+    <div class="fw-card">
+      <h3>المحاكي أونلاين — Wokwi <span class="tag">محاكاة حقيقية</span></h3>
+      <p>جهزتلك مشروع فيه نفس البوردة ومصفوفة LED موصولة على D18. افتحه، ارفع ملف الفيرموير، والمحاكي هيشغّله ويشغّل الليدات قدامك — من غير ما يكون معاك هاردوير أصلاً.</p>
+      <ol class="steps">
+        <li>افتح المشروع من الزرار تحت.</li>
+        <li>في المحرر اضغط <code>F1</code> واختار <code>Upload Firmware and Start Simulation…</code></li>
+        <li>اختار ملف <code>.bin</code> بتاعك — المحاكاة هتشتغل على طول.</li>
+        <li>لتغيير مقاس المصفوفة: افتح ملف <code>diagram.json</code> في المشروع وعدّل <code>rows</code> و <code>cols</code>.</li>
+      </ol>
+      <p style="font-size:12.5px">لو بتستخدم Arduino IDE: قائمة <code>Sketch</code> ← <code>Export Compiled Binary</code> والملف الناتج يشتغل على طول. لو المشروع فيه نظام ملفات أو OTA اعمل ملف مدمج بأمر <code>esptool merge_bin</code>.</p>
+      <a class="btn" id="wokwiLink" href="https://wokwi.com/projects/482260099001497601" target="_blank" rel="noopener">افتح مشروع Wokwi ⚡</a>
+      <p style="margin-top:14px;font-size:12.5px">لو عايز تعمل المشروع بنفسك من الصفر، انسخ ملف الدياجرام ده في أي مشروع ESP32 على Wokwi:</p>
+      <pre class="diag" id="diagJson"></pre>
+      <button class="btn ghost sm" id="copyDiag">انسخ الدياجرام</button>
+    </div>
+    <div class="fw-card">
+      <h3>فلّش البوردة الحقيقية من المتصفح <span class="tag">هاردوير حقيقي</span></h3>
+      <p>وصّل البوردة بكابل USB، اختار ملف <code>.bin</code>، واضغط فلّش — نفس الملف هيتكتب على البوردة والليدات الحقيقية هتشتغل. بيشتغل على <b>Chrome أو Edge على الكمبيوتر</b> (مش موبايل ومش فايرفوكس)، ولو ويندوز مشافش البوردة كمنفذ COM نزّل تعريف <b>CP210x</b>.</p>
+      <div class="filepick">
+        <button class="btn ghost sm" id="pickFile">اختار ملف .bin</button>
+        <span id="fileName">مفيش ملف مختار</span>
+        <input type="file" id="binFile" accept=".bin,.elf,.uf2">
+      </div>
+      <div class="radio-row">
+        <label><input type="radio" name="addr" value="0x10000" checked> ملف تطبيق فقط (Arduino Export) — 0x10000</label>
+        <label><input type="radio" name="addr" value="0x0"> ملف مدمج Merged — 0x0</label>
+      </div>
+      <button class="btn" id="flashBtn" style="margin-top:14px">وصّل البوردة وفلّش ⚡</button>
+      <div class="prog" id="progBar"><div></div></div>
+      <div id="flashLog"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATUS PANEL ============ -->
+<section id="status">
+  <h2>٤. لوحة حالة البوردة <span style="font-size:12px;background:var(--blu);color:#111;border-radius:6px;padding:2px 8px;vertical-align:middle">عرض تجريبي</span></h2>
+  <p class="sec-sub">دي محاكاة شكلية للوحة الحالة: ليد الطاقة بينور، واللوج بيوضح لما الفيرموير يشغّل شبكة الواي فاي (باسمها) والبلوتوث (باسمه). <b>ملحوظة:</b> مع الفيرموير الحقيقي على Wokwi، اسم الشبكة هيظهر في مونيتور السيريال لو الكود بيطبعه — البلوتوث مش متسيمولت في أي محاكي مجاني لحد دلوقتي.</p>
+  <div class="grid2">
+    <div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+        <button class="btn" id="bootBtn">شغّل البوردة (عرض) ⚡</button>
+        <button class="btn ghost sm" id="bootReset">إعادة</button>
+      </div>
+      <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+        <div class="stat" id="stPwr"><div class="v" style="color:#555">●</div><div class="k">ليد الطاقة PWR</div></div>
+        <div class="stat" id="stWifi"><div class="v" style="font-size:15px;color:#555">—</div><div class="k">شبكة الواي فاي</div></div>
+        <div class="stat" id="stBt"><div class="v" style="font-size:15px;color:#555">—</div><div class="k">البلوتوث</div></div>
+      </div>
+    </div>
+    <div>
+      <div id="bootLog" style="background:#07090d;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12.5px;height:180px;overflow:auto;direction:ltr;text-align:left;color:#8fd18f;white-space:pre-wrap;font-family:monospace">[idle] press boot to start the demo…</div>
+    </div>
+  </div>
+  <div class="callout ok" style="margin-top:16px">
+    <b>عندك لوج حقيقي من Wokwi؟</b> شغّل الفيرموير على Wokwi، انسخ اللي طلع في مونيتور السيريال، والصقه هنا — اللوحة هتقرأ منه اسم شبكة الواي فاي والبلوتوث لو الفيرموير بيطبعهم.
+  </div>
+  <div class="filepick">
+    <textarea id="wokwiLogIn" rows="4" style="flex:1;min-width:260px;background:#0a0d13;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font-family:monospace;font-size:12px;direction:ltr" placeholder="Paste Wokwi serial output here…"></textarea>
+    <button class="btn sm ghost" id="parseLog">حلّل اللوج</button>
+  </div>
+  <h3 style="margin:22px 0 6px;font-size:17px">فحص ملف الفيرموير (.bin) — بنقرأ اللي جواه</h3>
+  <p class="sec-sub">ارفع ملف الـ .bin هنا والموقع يفحصه ساكن (من غير ما يشغّله): هل الفيرموير بيبدأ بلوتوث؟ واي فاي؟ وإيه الأسماء اللي هيظهر بيها على البوردة الحقيقية. النتيجة بتتعرض بثقة واضحة — ده تحليل نصوص من الملف، مش تشغيل حقيقي.</p>
+  <div class="filepick">
+    <button class="btn ghost sm" id="pickBinAn">اختار ملف .bin للفحص</button>
+    <span id="binAnName" style="font-size:13px;color:var(--dim)">مفيش ملف</span>
+    <input type="file" id="binAnalyze" accept=".bin" style="display:none">
+  </div>
+  <div id="binResult" style="margin-top:14px"></div>
+</section>
+
+<!-- ============ DEMO FX ============ -->
+<section id="demo">
+  <h2>٥. تأثيرات تجريبية على المصفوفة</h2>
+  <div class="callout warn" style="border-right-color:var(--blu)">
+    <b>للتوضيح:</b> التأثيرات دي جاهزة من الموقع للتجربة والشكل بس — <b>مش الفيرموير بتاعك</b>. الفيرموير بتاعك يتشغّل من القسم اللي فوق (Wokwi أو البوردة الحقيقية).
+  </div>
+  <div class="fx-btns">
+    <button class="btn sm ghost fx" data-fx="rainbow">🌈 قوس قزح</button>
+    <button class="btn sm ghost fx" data-fx="scanner">🔦 سكانر</button>
+    <button class="btn sm ghost fx" data-fx="sparkle">✨ شرارات</button>
+    <button class="btn sm ghost fx" data-fx="rain">🟢 مطر الماتريكس</button>
+    <button class="btn sm ghost fx" data-fx="ramiz">⚡ RAMIZ</button>
+    <button class="btn sm ghost fx" data-fx="off">⏹ إيقاف</button>
+  </div>
+  <canvas id="fxCanvas" width="640" height="320"></canvas>
+  <p class="wire-note" style="text-align:center">المصفوفة هنا بنفس أبعاد اللي اخترته في مصمم المصفوفة فوق (غيّر من فوق واضغط «ارسم المصفوفة»).</p>
+</section>
+
+<footer>
+  ⚡ <b>RAMIZ LAB</b> — موقع مجاني بالكامل، مستضاف على GitHub Pages • المحاكاة عبر Wokwi المجاني • التفليش عبر esptool-js من Espressif
+</footer>
+</div>
+
+<script>
+/* ================= BOARD ================= */
+const PINS_L = ["EN","VP","VN","D34","D35","D32","D33","D25","D26","D27","D14","D12","D13","GND","VIN"];
+const PINS_R = ["D23","D22","TX0","RX0","D21","D19","D18","D5","D17","D16","D4","D2","D15","GND","3V3"];
+const PIN_ROLES = {
+  "D18":{c:"data",t:"<b>D18 — بين الداتا الافتراضي لليدات.</b> وصّل هنا DIN بتاع المصفوفة (من خلال مقاومة ٤٧٠ أوم). ممكن تستخدم D5 أو D19 لو غيّرت البين في الكود."},
+  "D5":{c:"data",t:"<b>D5 — بين بديل للداتا.</b> لو عايز توصل شريط تاني أو تغيّر البين، استخدمه وعدّل رقم البين في الكود."},
+  "D19":{c:"data",t:"<b>D19 — بين بديل للداتا.</b> نفس فكرة D5. المهم رقم البين في الفيرموير يطابق السلك."},
+  "GND":{c:"gnd",t:"<b>GND — الأرضي.</b> وصّل GND المصفوفة (و GND الباور الخارجي لو موجود) على أي بين GND في البوردة. الأرضي المشترك ضروري وإلا الليدات هتبهدل."},
+  "VIN":{c:"pwr",t:"<b>VIN / 5V — طاقة.</b> يمشي لعدد صغير من الليدات (١٠–١٥) أثناء التجربة. لأي مصفوفة حقيقية استخدم باور 5V خارجي والأرضي مشترك."},
+  "3V3":{c:"3v3",t:"<b>3V3 — خرج ٣.٣ فولت.</b> ⚠️ ماتوصلش الليدات هنا — منظم الجهد بتاع البوردة ضعيف ومش بيستحمل شرايط WS2812B."},
+  "EN":{c:"",t:"<b>EN — زرار/ريست.</b> بين التفعيل، عليه زرار RST. سيبه مفتوح في التشغيل العادي."},
+  "TX0":{c:"",t:"<b>TX0 — إرسال سيريال.</b> بيستخدمه الفلاشر وقت التفليش ومونيتور السيريال. ماتوصلش عليه حاجة أثناء التفليش."},
+  "RX0":{c:"",t:"<b>RX0 — استقبال سيريال.</b> نفس كلام TX0: للتفليش والسيريال بس."},
+  "VP":{c:"",t:"<b>VP (GPIO36) — إدخال أنالوج فقط.</b> ميعرفش يطلع إشارة، مش مناسب لليدات."},
+  "VN":{c:"",t:"<b>VN (GPIO39) — إدخال أنالوج فقط.</b> زي VP، إدخال بس."}
+};
+function pinColor(p){const r=PIN_ROLES[p];if(!r||!r.c)return "#8b93a8";return {data:"#2ecc71",pwr:"#e74c3c",gnd:"#666666","3v3":"#3fa7ff"}[r.c];}
+(function drawBoard(){
+  const W=640,H=320,pw=26,padT=18,padB=H-padT-26;
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<rect x="30" y="10" width="580" height="300" rx="12" fill="#123524" stroke="#1e5c3c" stroke-width="3"/>`;
+  s+=`<rect x="34" y="128" width="70" height="62" rx="7" fill="#c8ccd4" stroke="#8a8f99" stroke-width="2"/><text x="69" y="165" text-anchor="middle" font-size="11" fill="#333" font-family="monospace">USB-C</text>`;
+  s+=`<rect x="250" y="60" width="220" height="150" rx="8" fill="#2b2f38" stroke="#4a5060" stroke-width="2"/><rect x="262" y="72" width="196" height="126" rx="5" fill="#3a3f4c"/><text x="360" y="125" text-anchor="middle" font-size="15" fill="#d7dce8" font-family="monospace">ESP32-WROOM-32</text><text x="360" y="145" text-anchor="middle" font-size="10" fill="#8a93a8" font-family="monospace">WiFi + BT | 240MHz</text>`;
+  s+=`<rect x="130" y="60" width="34" height="22" rx="4" fill="#0a0d13" stroke="#333" /><text x="147" y="75" text-anchor="middle" font-size="9" fill="#9aa6bf" font-family="monospace">RST</text>`;
+  s+=`<rect x="130" y="230" width="34" height="22" rx="4" fill="#0a0d13" stroke="#333"/><text x="147" y="245" text-anchor="middle" font-size="9" fill="#9aa6bf" font-family="monospace">BOOT</text>`;
+  s+=`<rect x="480" y="150" width="46" height="30" rx="3" fill="#0a0d13" stroke="#333"/><text x="503" y="169" text-anchor="middle" font-size="9" fill="#9aa6bf" font-family="monospace">CP2102</text>`;
+  s+=`<circle id="pwrLed" cx="118" cy="105" r="6" fill="#3a2030" stroke="#111" stroke-width="1"/><text x="118" y="90" text-anchor="middle" font-size="9" fill="#9aa6bf" font-family="monospace">PWR</text>`;
+  const step=(560-2*55)/(14);
+  PINS_L.forEach((p,i)=>{const x=55+i*step;s+=`<g class="pin" data-pin="${p}" style="cursor:pointer"><rect x="${x-11}" y="${padT}" width="22" height="26" rx="3" fill="${pinColor(p)}" stroke="#000" stroke-width="1"/><text x="${x}" y="${padT+17}" text-anchor="middle" font-size="9.5" fill="#0b0e14" font-weight="bold" font-family="monospace">${p.length>3?p.slice(0,3):p}</text><text x="${x}" y="${padT+44}" text-anchor="middle" font-size="10" fill="#c9d2e4" font-family="monospace">${p}</text></g>`;});
+  PINS_R.forEach((p,i)=>{const x=55+i*step;s+=`<g class="pin" data-pin="${p}" style="cursor:pointer"><rect x="${x-11}" y="${padB}" width="22" height="26" rx="3" fill="${pinColor(p)}" stroke="#000" stroke-width="1"/><text x="${x}" y="${padB+17}" text-anchor="middle" font-size="9.5" fill="#0b0e14" font-weight="bold" font-family="monospace">${p.length>3?p.slice(0,3):p}</text><text x="${x}" y="${padB-10}" text-anchor="middle" font-size="10" fill="#c9d2e4" font-family="monospace">${p}</text></g>`;});
+  s+=`<text x="320" y="285" text-anchor="middle" font-size="13" fill="#e8ecf4" font-family="monospace" font-weight="bold">ESP32 DevKit V1</text>`;
+  s+=`</svg>`;
+  document.getElementById('boardFace').innerHTML=s;
+  document.querySelectorAll('.pin').forEach(el=>el.addEventListener('click',()=>{
+    const p=el.dataset.pin;const r=PIN_ROLES[p];
+    document.getElementById('pinInfo').innerHTML=r?r.t:`<b>${p}</b> — بين GPIO عام. يصلح كخامس سلك داتا أو لأي إشارة. عدّل رقمه في الكود لو استخدمته.`;
+  }));
+})();
+(function tilt(){
+  const b=document.getElementById('board3d');let rx=8,ry=-14,drag=false,lx=0,ly=0,auto=true;
+  function ap(){b.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;}ap();
+  const iv=setInterval(()=>{if(!auto)return;ry+=0.15;ap();},50);
+  b.addEventListener('pointerdown',e=>{drag=true;auto=false;clearInterval(iv);lx=e.clientX;ly=e.clientY;b.setPointerCapture(e.pointerId);});
+  b.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-lx)*0.4;rx-=(e.clientY-ly)*0.4;rx=Math.max(-65,Math.min(65,rx));ry=Math.max(-80,Math.min(80,ry));lx=e.clientX;ly=e.clientY;ap();});
+  b.addEventListener('pointerup',()=>drag=false);
+  b.addEventListener('dblclick',()=>{rx=8;ry=-14;ap();});
+})();
+
+/* ================= MATRIX DESIGNER ================= */
+const state={rows:16,cols:16,density:60};
+function mtxStats(){
+  const px=state.rows*state.cols;
+  const pitch=1000/state.density;
+  const wcm=(state.cols*pitch/10).toFixed(1), hcm=(state.rows*pitch/10).toFixed(1);
+  const stripM=(px/state.density).toFixed(2);
+  const maxA=(px*0.06).toFixed(1);
+  const psu=Math.ceil(px*0.06*1.25);
+  document.getElementById('mtxStats').innerHTML=
+   `<div class="stat"><div class="v">${px}</div><div class="k">إجمالي الليدات</div></div>
+    <div class="stat"><div class="v">${wcm} × ${hcm} سم</div><div class="k">مقاس اللوح الحقيقي تقريباً</div></div>
+    <div class="stat"><div class="v">${stripM} م</div><div class="k">طول الشريط الكلي</div></div>
+    <div class="stat"><div class="v">${maxA} A</div><div class="k">أقصى تيار نظري (أبيض كامل)</div></div>
+    <div class="stat"><div class="v">5V / ${psu}A</div><div class="k">باور سبلاي مقترح</div></div>`;
+}
+function drawMatrix(){
+  const r=state.rows,c=state.cols;
+  const cell=Math.max(10,Math.min(26,Math.floor(560/c)));
+  const W=c*cell+70,H=r*cell+40;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${Math.min(W,720)}" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2ecc71"/></marker></defs>`;
+  for(let y=0;y<r;y++)for(let x=0;x<c;x++){
+    const px=50+x*cell,py=15+y*cell;
+    s+=`<circle cx="${px+cell/2}" cy="${py+cell/2}" r="${cell*0.36}" fill="#1c2233" stroke="#39415c" stroke-width="1"/>`;
+  }
+  for(let y=0;y<r;y++){
+    const ltr=y%2===0;const py=15+y*cell+cell/2;
+    const x1=ltr?50+cell/2:50+(c-1)*cell+cell/2, x2=ltr?50+(c-1)*cell+cell/2:50+cell/2;
+    s+=`<line x1="${x1}" y1="${py}" x2="${x2}" y2="${py}" stroke="#2ecc71" stroke-width="2" marker-end="url(#arr)"/>`;
+    const startIdx=y*c;
+    s+=`<text x="${ltr?18:50+c*cell+14}" y="${py+4}" font-size="11" fill="#9aa6bf" font-family="monospace" direction="ltr">${ltr?'▶':'◀'} ${startIdx}</text>`;
+    if(y<r-1){
+      const cx=ltr?50+(c-1)*cell+cell/2:50+cell/2;
+      const ny=15+(y+1)*cell+cell/2;
+      s+=`<path d="M ${cx} ${py+cell/2-2} L ${cx} ${ny-cell/2+2}" stroke="#2ecc71" stroke-width="2" fill="none" marker-end="url(#arr)"/>`;
+    }
+  }
+  s+=`<text x="${W/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="#2ecc71" font-family="Cairo">مسار الداتا (Serpentine) — كل صف بيكمل عكس اللي قبله</text>`;
+  s+=`</svg>`;
+  document.getElementById('mtxView').innerHTML=s;
+}
+function applyMatrix(){
+  state.rows=Math.max(1,Math.min(64,+document.getElementById('rowsIn').value||16));
+  state.cols=Math.max(1,Math.min(64,+document.getElementById('colsIn').value||16));
+  state.density=+document.getElementById('densIn').value;
+  mtxStats();drawMatrix();resizeFx();
+}
+document.getElementById('applyMtx').addEventListener('click',applyMatrix);
+
+/* ================= WIRING DIAGRAM ================= */
+(function drawWiring(){
+  let s=`<svg viewBox="0 0 720 300" width="100%" style="max-width:720px;display:block;margin:auto" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="w2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+  <rect x="470" y="40" width="220" height="220" rx="12" fill="#123524" stroke="#1e5c3c" stroke-width="2"/>
+  <text x="580" y="65" text-anchor="middle" font-size="14" fill="#e8ecf4" font-family="Cairo" font-weight="bold">ESP32 DevKit V1</text>
+  <circle cx="500" cy="110" r="9" fill="#2ecc71"/><text x="520" y="115" font-size="13" fill="#c9d2e4" font-family="Cairo">D18</text>
+  <circle cx="500" cy="155" r="9" fill="#e74c3c"/><text x="520" y="160" font-size="13" fill="#c9d2e4" font-family="Cairo">VIN / 5V</text>
+  <circle cx="500" cy="200" r="9" fill="#666"/><text x="520" y="205" font-size="13" fill="#c9d2e4" font-family="Cairo">GND</text>
+  <rect x="30" y="60" width="190" height="180" rx="12" fill="#1a2133" stroke="#39415c" stroke-width="2"/>
+  <text x="125" y="85" text-anchor="middle" font-size="14" fill="#e8ecf4" font-family="Cairo" font-weight="bold">مصفوفة WS2812B</text>
+  <circle cx="200" cy="110" r="9" fill="#2ecc71"/><text x="180" y="115" text-anchor="end" font-size="13" fill="#c9d2e4" font-family="Cairo">DIN</text>
+  <circle cx="200" cy="155" r="9" fill="#e74c3c"/><text x="180" y="160" text-anchor="end" font-size="13" fill="#c9d2e4" font-family="Cairo">VCC / 5V</text>
+  <circle cx="200" cy="200" r="9" fill="#666"/><text x="180" y="205" text-anchor="end" font-size="13" fill="#c9d2e4" font-family="Cairo">GND</text>
+  <path d="M 209 110 C 320 90, 390 95, 491 110" stroke="#2ecc71" stroke-width="3" fill="none" marker-end="url(#w2)"/>
+  <path d="M 209 155 C 320 145, 390 150, 491 155" stroke="#e74c3c" stroke-width="3" fill="none" marker-end="url(#w2)"/>
+  <path d="M 209 200 C 320 205, 390 205, 491 200" stroke="#888" stroke-width="3" fill="none" marker-end="url(#w2)"/>
+  <rect x="300" y="88" width="80" height="30" rx="6" fill="#0a0d13" stroke="#39415c"/><text x="340" y="108" text-anchor="middle" font-size="11" fill="#9aa6bf" font-family="Cairo">470Ω</text>
+  <text x="350" y="150" text-anchor="middle" font-size="12" fill="#2ecc71" font-family="Cairo">داتا → D18</text>
+  <text x="350" y="185" text-anchor="middle" font-size="12" fill="#e74c3c" font-family="Cairo">5V → VIN</text>
+  <text x="350" y="228" text-anchor="middle" font-size="12" fill="#9aa6bf" font-family="Cairo">GND → GND</text>
+  <rect x="240" y="255" width="240" height="34" rx="8" fill="#141926" stroke="#39415c"/>
+  <text x="360" y="277" text-anchor="middle" font-size="12" fill="#ffd400" font-family="Cairo">للمصفوفات الكبيرة: باور 5V خارجي + أرضي مشترك</text>
+  </svg>`;
+  document.getElementById('wireView').innerHTML=s;
+})();
+
+/* ================= WOKWI DIAGRAM ================= */
+const DIAGRAM={
+  version:1,author:"RAMIZ",editor:"wokwi",
+  parts:[
+    {type:"board-esp32-devkit-v1",id:"esp",top:0,left:0,attrs:{}},
+    {type:"wokwi-led-matrix",id:"mx",top:-260,left:40,attrs:{rows:"16",cols:"16",layout:"serpentine",pixelShape:"circle"}}
+  ],
+  connections:[
+    ["esp:D18","mx:DIN","green",["h0"]],
+    ["esp:VIN","mx:VDD","red",["h0"]],
+    ["esp:GND.1","mx:VSS","black",["h0"]]
+  ],
+  dependencies:{}
+};
+document.getElementById('diagJson').textContent=JSON.stringify(DIAGRAM,null,2);
+document.getElementById('copyDiag').addEventListener('click',async e=>{
+  try{await navigator.clipboard.writeText(JSON.stringify(DIAGRAM,null,2));e.target.textContent='اتنسخ ✅';setTimeout(()=>e.target.textContent='انسخ الدياجرام',2000);}
+  catch{const ta=document.createElement('textarea');ta.value=JSON.stringify(DIAGRAM,null,2);document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();e.target.textContent='اتنسخ ✅';setTimeout(()=>e.target.textContent='انسخ الدياجرام',2000);}
+});
+
+/* ================= FLASHER ================= */
+let pickedFile=null;
+const flog=m=>{const l=document.getElementById('flashLog');l.style.display='block';l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;};
+document.getElementById('pickFile').addEventListener('click',()=>document.getElementById('binFile').click());
+document.getElementById('binFile').addEventListener('change',e=>{
+  pickedFile=e.target.files[0];
+  document.getElementById('fileName').textContent=pickedFile?`${pickedFile.name} (${(pickedFile.size/1024).toFixed(0)} KB)`:'مفيش ملف مختار';
+});
+document.getElementById('flashBtn').addEventListener('click',async()=>{
+  if(!navigator.serial){flog('❌ المتصفح ده مش بيدعم Web Serial — استخدم Chrome أو Edge على الكمبيوتر.');return;}
+  if(!pickedFile){flog('❌ اختار ملف .bin الأول.');return;}
+  const btn=document.getElementById('flashBtn');btn.disabled=true;
+  const prog=document.getElementById('progBar');const bar=prog.firstElementChild;
+  prog.style.display='block';bar.style.width='0%';
+  document.getElementById('flashLog').textContent='';document.getElementById('flashLog').style.display='block';
+  let transport=null;
+  try{
+    flog('جاري تحميل مكتبة esptool-js ...');
+    const {ESPLoader,Transport}=await import('https://unpkg.com/esptool-js@0.7.1/bundle.js');
+    const addr=parseInt(document.querySelector('input[name=addr]:checked').value);
+    flog('اختار منفذ البوردة من النافذة اللي هتفتح...');
+    const port=await navigator.serial.requestPort();
+    transport=new Transport(port,true);
+    const esploader=new ESPLoader({transport,baudrate:921600,terminal:{clean(){},writeLine:d=>flog(d),write:d=>flog(d)},debugLogging:false});
+    flog('بيتصل بالبوردة (بتحصل إعادة تشغيل)...');
+    const chip=await esploader.main();
+    flog('✅ متصل بـ: '+chip);
+    const u8=new Uint8Array(await pickedFile.arrayBuffer());
+    let data='';const CH=0x8000;
+    for(let i=0;i<u8.length;i+=CH){data+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(i+CH,u8.length)));}
+    flog(`بيكتب ${u8.length} بايت على العنوان 0x${addr.toString(16)} ...`);
+    await esploader.writeFlash({
+      fileArray:[{data,address:addr}],
+      flashMode:'keep',flashFreq:'keep',flashSize:'keep',
+      compress:true,
+      reportProgress:(i,w,t)=>{bar.style.width=((w/t)*100).toFixed(1)+'%';}
+    });
+    flog('✅ التفليش خلص — بيعيد تشغيل البوردة...');
+    await esploader.after('hard_reset');
+    flog('⚡ تمام! البوردة شغّالة بالفيرموير الجديد.');
+  }catch(err){
+    flog('❌ خطأ: '+(err&&err.message?err.message:String(err)));
+    if(String(err).includes('No port selected'))flog('مشكلتش منفذ — جرّب تاني.');
+  }finally{
+    try{if(transport)await transport.disconnect();}catch{}
+    btn.disabled=false;
+  }
+});
+
+/* ================= DEMO FX ================= */
+const FONT={
+  'R':[0x7F,0x09,0x19,0x29,0x46],
+  'A':[0x7E,0x11,0x11,0x11,0x7E],
+  'M':[0x7F,0x02,0x0C,0x02,0x7F],
+  'I':[0x41,0x41,0x7F,0x41,0x41],
+  'Z':[0x61,0x51,0x49,0x45,0x43]
+};
+const cv=document.getElementById('fxCanvas'),cx=cv.getContext('2d');
+let fxTimer=null,fxT=0;
+function resizeFx(){
+  const r=state.rows,c=state.cols;
+  const cell=Math.max(6,Math.min(24,Math.floor(620/Math.max(c,1)),Math.floor(300/Math.max(r,1))));
+  cv.width=c*cell;cv.height=r*cell;
+  cv.dataset.cell=cell;
+  cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+}
+function px(x,y,r,g,b){
+  if(x<0||y<0||x>=state.cols||y>=state.rows)return;
+  const cell=+cv.dataset.cell;
+  cx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
+  cx.beginPath();cx.arc(x*cell+cell/2,y*cell+cell/2,cell*0.42,0,7);cx.fill();
+}
+function hsl(h,s,l){let r,g,b;const f=n=>{const k=(n+h*12)%12;const a=s*Math.min(l,1-l);return 255*(l-a*Math.max(-1,Math.min(k-3,Math.min(9-k,1))));};return[f(0),f(8),f(4)];}
+function runFx(name){
+  if(fxTimer)clearInterval(fxTimer);fxTimer=null;
+  resizeFx();
+  if(name==='off')return;
+  fxT=0;
+  const cols=state.cols,rows=state.rows;
+  fxTimer=setInterval(()=>{
+    fxT++;
+    if(name==='rainbow'){
+      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const[r,g,b]=hsl(((x+y+fxT*0.7)/(cols+rows))%1,1,0.5);px(x,y,r,g,b);}
+    }else if(name==='scanner'){
+      cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+      const x=Math.floor(Math.abs(((fxT/2)%((cols-1)*2))-(cols-1)));
+      for(let y=0;y<rows;y++){px(x,y,255,40,0);if(x>0)px(x-1,y,90,12,0);if(x<cols-1)px(x+1,y,90,12,0);}
+    }else if(name==='sparkle'){
+      cx.fillStyle='rgba(0,0,0,0.22)';cx.fillRect(0,0,cv.width,cv.height);
+      for(let i=0;i<Math.max(2,cols*rows/40);i++){const x=Math.random()*cols|0,y=Math.random()*rows|0,v=140+Math.random()*115;px(x,y,v,v,v*0.9);}
+    }else if(name==='rain'){
+      cx.fillStyle='rgba(0,0,0,0.25)';cx.fillRect(0,0,cv.width,cv.height);
+      for(let i=0;i<cols;i++){if(Math.random()<0.06){px(i,0,120,255,120);}}
+      const img=cx.getImageData(0,0,cv.width,cv.height);
+      cx.putImageData(img,0,+cv.dataset.cell);
+    }else if(name==='ramiz'){
+      if(rows<7){cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#ffd400';cx.font='16px Cairo';cx.textAlign='center';cx.fillText('محتاج ٧ صفوف على الأقل للنص',cv.width/2,cv.height/2);clearInterval(fxTimer);fxTimer=null;return;}
+      const txt='RAMIZ';let map=[];
+      for(const ch of txt){(FONT[ch]||[0,0,0,0,0]).forEach(col=>map.push(col));map.push(0);}
+      const total=map.length+cols;
+      cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+      const yoff=Math.floor((rows-7)/2);
+      const shift=Math.floor(fxT/2)%total;
+      for(let x=0;x<cols;x++){
+        const mi=x+shift-cols;
+        if(mi<0||mi>=map.length)continue;
+        const bits=map[mi];
+        for(let y=0;y<7;y++){
+          if(bits&(1<<y)){
+            const yy=yoff+y;
+            const[r,g,b]=(mi%10<5)?[255,212,0]:[255,255,255];
+            px(x,yy,r,g,b);
+          }
+        }
+      }
+    }
+  },80);
+}
+document.querySelectorAll('.fx').forEach(b=>b.addEventListener('click',()=>runFx(b.dataset.fx)));
+
+/* ================= STATUS PANEL (DEMO) ================= */
+function setPwrLed(on){const l=document.getElementById('pwrLed');if(!l)return;l.setAttribute('fill',on?'#ff3b30':'#3a2030');l.style.filter=on?'drop-shadow(0 0 6px #ff3b30)':'';}
+function blog(m){const l=document.getElementById('bootLog');if(l.dataset.idle){l.textContent='';delete l.dataset.idle;}l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;}
+function setCard(id,txt,color){const el=document.querySelector('#'+id+' .v');el.textContent=txt;el.style.color=color;}
+let bootTimers=[];
+function bootDemo(){
+  bootTimers.forEach(clearTimeout);bootTimers=[];
+  document.getElementById('bootLog').textContent='';delete document.getElementById('bootLog').dataset.idle;
+  setPwrLed(false);setCard('stPwr','●','#555');setCard('stWifi','—','#555');setCard('stBt','—','#555');
+  const seq=[
+    [300,()=>{setPwrLed(true);setCard('stPwr','●','#ff3b30');blog('[pwr] power LED ON');}],
+    [1100,()=>{blog('[boot] RAMIZ firmware starting...');}],
+    [2000,()=>{setCard('stWifi','RAMIZ-CTRL 📶','#3fa7ff');blog('[wifi] AP started - SSID: RAMIZ-CTRL');}],
+    [2900,()=>{setCard('stBt','RAMIZ-LED 🔵','#3fa7ff');blog('[ble] advertising - name: RAMIZ-LED');}],
+    [3400,()=>{blog('[ok] ready. waiting for app connection...');}]
+  ];
+  seq.forEach(([t,f])=>bootTimers.push(setTimeout(f,t)));
+}
+document.getElementById('bootBtn').addEventListener('click',bootDemo);
+document.getElementById('bootReset').addEventListener('click',()=>{bootTimers.forEach(clearTimeout);bootTimers=[];setPwrLed(false);setCard('stPwr','●','#555');setCard('stWifi','—','#555');setCard('stBt','—','#555');const l=document.getElementById('bootLog');l.textContent='[idle] press boot to start the demo…';l.dataset.idle='1';});
+document.getElementById('bootLog').dataset.idle='1';
+document.getElementById('parseLog').addEventListener('click',()=>{
+  const txt=document.getElementById('wokwiLogIn').value;
+  if(!txt.trim())return;
+  document.getElementById('bootLog').textContent=txt;delete document.getElementById('bootLog').dataset.idle;
+  const wifiM=txt.match(/(?:ssid|softap|ap\b|access point|wifi)[^\n"']*["']([^"']+)["']/i)||txt.match(/ssid\s*[:=]\s*([\w.-]+)/i);
+  const btM=txt.match(/(?:ble|bluetooth|advertis)[^\n"']*["']([^"']+)["']/i)||txt.match(/(?:name|device)\s*[:=]\s*([\w.-]+)/i);
+  const hasWifi=/wifi|softap|access point|station/i.test(txt);
+  const hasBt=/ble|bluetooth|advertis|nimble/i.test(txt);
+  setPwrLed(true);setCard('stPwr','●','#ff3b30');
+  setCard('stWifi',wifiM?wifiM[1]+' 📶':(hasWifi?'شغّالة (الاسم مش مطبوع)':'مش موجودة في اللوج'),wifiM||hasWifi?'#3fa7ff':'#555');
+  setCard('stBt',btM?btM[1]+' 🔵':(hasBt?'شغّال (الاسم مش مطبوع)':'مش موجود في اللوج'),btM||hasBt?'#3fa7ff':'#555');
+});
+
+/* ================= STATIC BIN ANALYZER ================= */
+document.getElementById('pickBinAn').addEventListener('click',()=>document.getElementById('binAnalyze').click());
+document.getElementById('binAnalyze').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  document.getElementById('binAnName').textContent=`${f.name} (${(f.size/1024).toFixed(0)} KB)`;
+  const u8=new Uint8Array(await f.arrayBuffer());
+  const out=analyzeBin(u8);
+  renderBinResult(out);
+});
+function extractStrings(u8,minLen){
+  const res=[];let cur=[];
+  for(let i=0;i<u8.length;i++){
+    const b=u8[i];
+    if(b>=32&&b<127){cur.push(b);}
+    else{if(cur.length>=minLen){res.push(String.fromCharCode.apply(null,cur));}cur=[];}
+    if(cur.length>200){cur=[];}
+  }
+  if(cur.length>=minLen)res.push(String.fromCharCode.apply(null,cur));
+  return res;
+}
+function analyzeBin(u8){
+  const r={size:u8.length,magic:u8[0]===0xE9,segments:u8[1]||0};
+  const strs=extractStrings(u8,4);
+  r.strCount=strs.length;
+  const joined=strs.join('\n');
+  const btPats=[/nimble/i,/bluedroid/i,/btdm/i,/BLEDevice/,/esp_bt/i,/BTDM_INIT/i,/bt_controller/i,/ble_gap/i,/gatts/i,/BLE2902/,/hci/i];
+  const btHits=[...new Set(strs.filter(s=>btPats.some(p=>p.test(s))).slice(0,12))];
+  r.bt=btHits.length>0;r.btHits=btHits;
+  const wifiPats=[/wifi_init/i,/WIFI_EVENT/i,/softAP/i,/esp_netif/i,/tcpip_adapter/i,/wifi station/i,/AP_STARTED/i,/WIFI_MODE/i,/ppT/i];
+  const wifiHits=[...new Set(strs.filter(s=>wifiPats.some(p=>p.test(s))).slice(0,12))];
+  r.wifi=wifiHits.length>0;r.wifiHits=wifiHits;
+  const bad=/^([A-Za-z0-9_]+\.(c|h|cpp|py|o|a)|[a-z0-9_]+\/[a-z0-9_\/\.]+|.*[{};=#<>].*|\d+\.\d+\.\d+.*|esp_.*|.*_init.*|.*task.*|.*error.*|.*fail.*|.*\(.*\).*)$/i;
+  const seen=new Set();
+  r.nameCands=strs.filter(s=>{
+    if(s.length<3||s.length>32)return false;
+    if(!/^[A-Z][A-Za-z0-9_\- ]{2,31}$/.test(s))return false;
+    if(bad.test(s))return false;
+    if(/^(ESP32|ESP|RAMIZ|RAMZ|WLED|LED|BT|BLE|WIFI|NimBLE)/i.test(s)===false)return false;
+    if(seen.has(s))return false;seen.add(s);return true;
+  }).slice(0,10);
+  r.ramiz=strs.filter(s=>/ramiz|ramz/i.test(s)&&s.length<40).slice(0,8);
+  const idf=strs.find(s=>/^(v4|v5)\.[0-9]+(\.[0-9]+)?(-[\w.]+)?$/.test(s));
+  r.idf=idf||null;
+  return r;
+}
+function renderBinResult(r){
+  const box=document.getElementById('binResult');
+  let h='';
+  if(!r.magic){h+=`<div class="callout warn"><b>الملف ده مش شكله فيرموير ESP32</b> (البايت الأول مش 0xE9). اتأكد إنك رفعت ملف .bin الصح.</div>`;box.innerHTML=h;return;}
+  h+=`<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">`;
+  h+=`<div class="stat"><div class="v" style="font-size:15px">${(r.size/1024).toFixed(0)} KB</div><div class="k">حجم الملف (${r.segments} سيجمنت)</div></div>`;
+  h+=`<div class="stat"><div class="v" style="font-size:15px;color:${r.wifi?'var(--grn)':'#555'}">${r.wifi?'✅ بيبدأ واي فاي':'مش لاقي واي فاي'}</div><div class="k">WiFi stack في الفيرموير</div></div>`;
+  h+=`<div class="stat"><div class="v" style="font-size:15px;color:${r.bt?'var(--grn)':'#555'}">${r.bt?'✅ بيبدأ بلوتوث':'مش لاقي بلوتوث'}</div><div class="k">BT/BLE stack في الفيرموير</div></div>`;
+  h+=`</div>`;
+  const names=r.ramiz.length?r.ramiz:r.nameCands;
+  if(names.length){
+    h+=`<div class="callout ok"><b>أسماء مرشّحة (هتظهر بيها البوردة على الحقيقة):</b><br>${names.map(n=>`<code>${n.replace(/</g,'&lt;')}</code>`).join(' ')}<br><span style="font-size:12.5px;color:var(--dim)">مستخرجة من نصوص الملف — المرشح الأقوى هو اللي بيطابق اسم مشروعك. لو الفيرموير بيولّد الاسم ديناميكي (زي RAMIZ-XXXX بالماك أدرس) مش هيبان هنا.</span></div>`;
+    setCard('stWifi',(r.wifi?(names[0]+' 📶'):'—'),r.wifi?'#3fa7ff':'#555');
+    setCard('stBt',(r.bt?(names[0]+' 🔵'):'—'),r.bt?'#3fa7ff':'#555');
+  }else{
+    if(r.wifi)setCard('stWifi','شغّال (الاسم مش واضح في الملف)','#3fa7ff');
+    if(r.bt)setCard('stBt','شغّال (الاسم مش واضح في الملف)','#3fa7ff');
+    h+=`<div class="callout">مفيش أسماء واضحة في نصوص الملف. ده طبيعي لو الاسم بيتبني في وقت التشغيل (زي RAMIZ- + الماك أدرس). على البوردة الحقيقية الاسم هيظهر في إعدادات الواي فاي/البلوتوث بتاعة موبايلك.</div>`;
+  }
+  if(r.wifi||r.bt)setPwrLed(true),setCard('stPwr','●','#ff3b30');
+  h+=`<div class="callout" style="font-size:13px"><b>بصراحة:</b> الفحص ده بيقرأ النصوص المخزنة في الملف (static analysis) — يعني بيقولك الفيرموير <b>مجهّز</b> يشغّل واي فاي/بلوتوث، مش إنه شغّال دلوقتي. لو حطيته على بوردة حقيقية، الواي فاي والبلوتوث هيشتغلوا فعلاً. ${r.idf?`نسخة الـ SDK المكتشفة: <code>${r.idf}</code>`:''}</div>`;
+  if(r.btHits.length)h+=`<details style="margin-top:10px;font-size:12px;color:var(--dim)"><summary>أدلة البلوتوث المكتشفة (${r.btHits.length})</summary><pre class="diag" style="max-height:140px;margin-top:6px">${r.btHits.join('\n').replace(/</g,'&lt;')}</pre></details>`;
+  if(r.wifiHits.length)h+=`<details style="margin-top:6px;font-size:12px;color:var(--dim)"><summary>أدلة الواي فاي المكتشفة (${r.wifiHits.length})</summary><pre class="diag" style="max-height:140px;margin-top:6px">${r.wifiHits.join('\n').replace(/</g,'&lt;')}</pre></details>`;
+  box.innerHTML=h;
+}
+
+applyMatrix();
+</script>
+</body>
+</html>
