@@ -112,7 +112,7 @@ a{color:var(--blu)}
 <!-- ============ BOARD ============ -->
 <section id="board">
   <h2>١. البوردة — ESP32 DevKit V1</h2>
-  <p class="sec-sub">اسحب البوردة عشان تلفّها، واضغط على أي بين عشان تعرف وظيفته. البينات المهمة ليك: <b style="color:var(--grn)">D18 (الداتا)</b>، <b style="color:var(--red)">VIN/5V</b>، <b>GND</b>.</p>
+  <p class="sec-sub">اسحب البوردة عشان تلفّها، واضغط على أي بين عشان تعرف وظيفته. البينات المهمة ليك: <b style="color:var(--grn)">D4 (الداتا)</b>، <b style="color:var(--red)">VIN/5V</b>، <b>GND</b>.</p>
   <div class="board-stage">
     <div class="board3d" id="board3d">
       <div class="face front" id="boardFace"></div>
@@ -156,7 +156,7 @@ a{color:var(--blu)}
 <!-- ============ WIRING ============ -->
 <section id="wiring">
   <h2>٣. التوصيلات — من المصفوفة للبوردة</h2>
-  <p class="sec-sub">تلات أسلاك بس: داتا على D18، أرضي على GND، وطاقة. لو المصفوفة أكتر من ١٠–١٥ ليد، استخدم باور 5V خارجي وش بوس البوردة.</p>
+  <p class="sec-sub">تلات أسلاك بس: داتا على D4 (البين الافتراضي في فيرموير RAMIZ)، أرضي على GND، وطاقة. لو المصفوفة أكتر من ١٠–١٥ ليد، استخدم باور 5V خارجي وش بوس البوردة.</p>
   <div class="mtx-scroll" id="wireView"></div>
   <div class="callout warn">
     <b>مهم للحماية:</b> حط مقاومة ٤٧٠ أوم على خط الداتا قبل أول ليد، ومكثف ١٠٠٠ ميكروفاراد على خط الـ 5V، ولما تستخدم باور خارجي وصّل GND الباور مع GND البوردة (أرضي مشترك). لو الداتا بهدلت، استخدم Level Shifter زي 74AHCT125 عشان يرفع إشارة الداتا من 3.3V لـ 5V.
@@ -173,7 +173,7 @@ a{color:var(--blu)}
   <div class="fw-cards">
     <div class="fw-card">
       <h3>المحاكي أونلاين — Wokwi <span class="tag">محاكاة حقيقية</span></h3>
-      <p>جهزتلك مشروع فيه نفس البوردة ومصفوفة LED موصولة على D18. افتحه، ارفع ملف الفيرموير، والمحاكي هيشغّله ويشغّل الليدات قدامك — من غير ما يكون معاك هاردوير أصلاً.</p>
+      <p>جهزتلك مشروع فيه نفس البوردة ومصفوفة LED موصولة على D4 (زي الفيرموير بالظبط). افتحه، ارفع ملف الفيرموير، والمحاكي هيشغّله ويشغّل الليدات قدامك — من غير ما يكون معاك هاردوير أصلاً.</p>
       <ol class="steps">
         <li>افتح المشروع من الزرار تحت.</li>
         <li>في المحرر اضغط <code>F1</code> واختار <code>Upload Firmware and Start Simulation…</code></li>
@@ -298,7 +298,7 @@ a{color:var(--blu)}
 const PINS_L = ["EN","VP","VN","D34","D35","D32","D33","D25","D26","D27","D14","D12","D13","GND","VIN"];
 const PINS_R = ["D23","D22","TX0","RX0","D21","D19","D18","D5","D17","D16","D4","D2","D15","GND","3V3"];
 const PIN_ROLES = {
-  "D18":{c:"data",t:"<b>D18 — بين الداتا الافتراضي لليدات.</b> وصّل هنا DIN بتاع المصفوفة (من خلال مقاومة ٤٧٠ أوم). ممكن تستخدم D5 أو D19 لو غيّرت البين في الكود."},
+  "D4":{c:"data",t:"<b>D4 — بين الداتا الافتراضي لليدات.</b> فيرموير RAMIZ بيطلّع الداتا هنا. وصّل DIN بتاع المصفوفة (من خلال مقاومة ٤٧٠ أوم). ممكن تستخدم D5 أو D19 لو غيّرت البين في الكود."},
   "D5":{c:"data",t:"<b>D5 — بين بديل للداتا.</b> لو عايز توصل شريط تاني أو تغيّر البين، استخدمه وعدّل رقم البين في الكود."},
   "D19":{c:"data",t:"<b>D19 — بين بديل للداتا.</b> نفس فكرة D5. المهم رقم البين في الفيرموير يطابق السلك."},
   "GND":{c:"gnd",t:"<b>GND — الأرضي.</b> وصّل GND المصفوفة (و GND الباور الخارجي لو موجود) على أي بين GND في البوردة. الأرضي المشترك ضروري وإلا الليدات هتبهدل."},
@@ -398,7 +398,7 @@ document.getElementById('applyMtx').addEventListener('click',applyMatrix);
   <defs><marker id="w2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
   <rect x="470" y="40" width="220" height="220" rx="12" fill="#123524" stroke="#1e5c3c" stroke-width="2"/>
   <text x="580" y="65" text-anchor="middle" font-size="14" fill="#e8ecf4" font-family="Cairo" font-weight="bold">ESP32 DevKit V1</text>
-  <circle cx="500" cy="110" r="9" fill="#2ecc71"/><text x="520" y="115" font-size="13" fill="#c9d2e4" font-family="Cairo">D18</text>
+  <circle cx="500" cy="110" r="9" fill="#2ecc71"/><text x="520" y="115" font-size="13" fill="#c9d2e4" font-family="Cairo">D4</text>
   <circle cx="500" cy="155" r="9" fill="#e74c3c"/><text x="520" y="160" font-size="13" fill="#c9d2e4" font-family="Cairo">VIN / 5V</text>
   <circle cx="500" cy="200" r="9" fill="#666"/><text x="520" y="205" font-size="13" fill="#c9d2e4" font-family="Cairo">GND</text>
   <rect x="30" y="60" width="190" height="180" rx="12" fill="#1a2133" stroke="#39415c" stroke-width="2"/>
@@ -410,7 +410,7 @@ document.getElementById('applyMtx').addEventListener('click',applyMatrix);
   <path d="M 209 155 C 320 145, 390 150, 491 155" stroke="#e74c3c" stroke-width="3" fill="none" marker-end="url(#w2)"/>
   <path d="M 209 200 C 320 205, 390 205, 491 200" stroke="#888" stroke-width="3" fill="none" marker-end="url(#w2)"/>
   <rect x="300" y="88" width="80" height="30" rx="6" fill="#0a0d13" stroke="#39415c"/><text x="340" y="108" text-anchor="middle" font-size="11" fill="#9aa6bf" font-family="Cairo">470Ω</text>
-  <text x="350" y="150" text-anchor="middle" font-size="12" fill="#2ecc71" font-family="Cairo">داتا → D18</text>
+  <text x="350" y="150" text-anchor="middle" font-size="12" fill="#2ecc71" font-family="Cairo">داتا → D4</text>
   <text x="350" y="185" text-anchor="middle" font-size="12" fill="#e74c3c" font-family="Cairo">5V → VIN</text>
   <text x="350" y="228" text-anchor="middle" font-size="12" fill="#9aa6bf" font-family="Cairo">GND → GND</text>
   <rect x="240" y="255" width="240" height="34" rx="8" fill="#141926" stroke="#39415c"/>
@@ -427,7 +427,7 @@ const DIAGRAM={
     {type:"wokwi-led-matrix",id:"mx",top:-260,left:40,attrs:{rows:"16",cols:"16",layout:"serpentine",pixelShape:"circle"}}
   ],
   connections:[
-    ["esp:D18","mx:DIN","green",["h0"]],
+    ["esp:D4","mx:DIN","green",["h0"]],
     ["esp:VIN","mx:VDD","red",["h0"]],
     ["esp:GND.1","mx:VSS","black",["h0"]]
   ],
